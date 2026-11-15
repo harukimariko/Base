@@ -8,7 +8,7 @@ namespace Base
 {
     public class Boot : MonoBehaviour
     {
-        [SerializeField] private string _loadTitleSceneName = "Title";
+        [SerializeField] private string _loadTitleSceneName = "Game";
 
         private async void Awake()
         {

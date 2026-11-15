@@ -12,8 +12,8 @@ namespace Base
         {
             foreach (var behaviour in _userInterfaces)
             {
+                // 起動時に非表示のゲームUIも、表示前にイベント購読を初期化します。
                 if (behaviour != null &&
-                    behaviour.isActiveAndEnabled &&
                     behaviour is IUserInterface userInterface)
                 {
                     userInterface.Start();

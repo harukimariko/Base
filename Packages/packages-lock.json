@@ -30,6 +30,13 @@
       "dependencies": {},
       "hash": "eb108f89700db93e67f10148b777380c244ac6ae"
     },
+    "com.harumak.unitydebugsheet": {
+      "version": "https://github.com/Haruma-K/UnityDebugSheet.git?path=/Assets/UnityDebugSheet",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "01cb400b746ac30d92811b6462bc0caf56421288"
+    },
     "com.unity.2d.animation": {
       "version": "16.0.0",
       "depth": 0,

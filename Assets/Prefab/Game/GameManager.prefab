@@ -1,5 +1,54 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2347589920845810023
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4278855158099727512}
+  - component: {fileID: 108113614116658202}
+  m_Layer: 0
+  m_Name: TitleManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4278855158099727512
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2347589920845810023}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.35554, y: 0, z: 1.18239}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9090979432681889572}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &108113614116658202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2347589920845810023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8180e0a56f702a47944ba05eed81320, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TitleManager
+  _titleSceneName: Title
+  _titleUI: {fileID: 560000000001}
+  _startButton: {fileID: 2129902329599372493}
+  _quitButton: {fileID: 9000807147768060307}
+  _loadGameSceneName: FirstStep
 --- !u!1 &4740664222578808434
 GameObject:
   m_ObjectHideFlags: 0
@@ -135,6 +184,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9090979432681889572}
   - component: {fileID: 346560341500710561}
+  - component: {fileID: 560000000003}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -155,6 +205,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 4278855158099727512}
   - {fileID: 7185710456325489008}
   - {fileID: 665459657339022008}
   - {fileID: 888583084664507420}
@@ -172,6 +223,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b37d2bc8da8af604abc46d585d9a88cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  _titleManager: {fileID: 108113614116658202}
+  _gameUI: {fileID: 560000000002}
+--- !u!114 &560000000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8126364918643348703}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 269da78aa274d4e4ea22782cdf4baf03, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Base.DebugSystem
+  _gameManager: {fileID: 346560341500710561}
+  _debugSheetPrefab: {fileID: 6564643838517370663, guid: ca5e6d279e01e413f8bbf07d75aebe7f, type: 3}
 --- !u!1001 &6004674516101926169
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -274,6 +341,27 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 6514689548831893409, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
   m_PrefabInstance: {fileID: 6004674516101926169}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &560000000001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2743527913534902891, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
+  m_PrefabInstance: {fileID: 6004674516101926169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &560000000002 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6714052848506450091, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
+  m_PrefabInstance: {fileID: 6004674516101926169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2129902329599372493 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5681868494951719380, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
+  m_PrefabInstance: {fileID: 6004674516101926169}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
 --- !u!114 &3180855219594134147 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 9182920250868600730, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
@@ -285,3 +373,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21359d2088df40d419bcbe6e528a05c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FacilityMenu
+--- !u!114 &9000807147768060307 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3440092337221112970, guid: 510d3d512b7803e4ab82e7d1c9e441f7, type: 3}
+  m_PrefabInstance: {fileID: 6004674516101926169}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
