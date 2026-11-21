@@ -14,6 +14,121 @@
       "LocalizationID": "ui_title_quitbutton",
       "Japanese": "やめる",
       "English": "Quit"
+    },
+    {
+      "LocalizationID": "settings_title",
+      "Japanese": "設定",
+      "English": "Settings"
+    },
+    {
+      "LocalizationID": "settings_close",
+      "Japanese": "閉じる",
+      "English": "Close"
+    },
+    {
+      "LocalizationID": "settings_game",
+      "Japanese": "ゲーム",
+      "English": "Game"
+    },
+    {
+      "LocalizationID": "settings_graphics",
+      "Japanese": "グラフィック",
+      "English": "Graphics"
+    },
+    {
+      "LocalizationID": "settings_sound",
+      "Japanese": "サウンド",
+      "English": "Sound"
+    },
+    {
+      "LocalizationID": "settings_help",
+      "Japanese": "ヘルプ",
+      "English": "Help"
+    },
+    {
+      "LocalizationID": "settings_language",
+      "Japanese": "言語設定",
+      "English": "Language"
+    },
+    {
+      "LocalizationID": "settings_topmost",
+      "Japanese": "最前面表示",
+      "English": "Always on top"
+    },
+    {
+      "LocalizationID": "settings_off",
+      "Japanese": "オフ",
+      "English": "Off"
+    },
+    {
+      "LocalizationID": "settings_on",
+      "Japanese": "オン",
+      "English": "On"
+    },
+    {
+      "LocalizationID": "settings_active_fps",
+      "Japanese": "アクティブFPS",
+      "English": "Active FPS"
+    },
+    {
+      "LocalizationID": "settings_inactive_fps",
+      "Japanese": "非アクティブFPS",
+      "English": "Inactive FPS"
+    },
+    {
+      "LocalizationID": "settings_window_size",
+      "Japanese": "ウィンドウサイズ",
+      "English": "Window size"
+    },
+    {
+      "LocalizationID": "settings_window_mode",
+      "Japanese": "ウィンドウモード",
+      "English": "Window mode"
+    },
+    {
+      "LocalizationID": "settings_windowed",
+      "Japanese": "ウィンドウ",
+      "English": "Windowed"
+    },
+    {
+      "LocalizationID": "settings_fullscreen",
+      "Japanese": "フルスクリーン",
+      "English": "Fullscreen"
+    },
+    {
+      "LocalizationID": "settings_render_scale",
+      "Japanese": "解像度",
+      "English": "Render resolution"
+    },
+    {
+      "LocalizationID": "settings_master_volume",
+      "Japanese": "マスターボリューム",
+      "English": "Master volume"
+    },
+    {
+      "LocalizationID": "settings_bgm_volume",
+      "Japanese": "BGM",
+      "English": "BGM"
+    },
+    {
+      "LocalizationID": "settings_system_se_volume",
+      "Japanese": "システムSE",
+      "English": "System SE"
+    },
+    {
+      "LocalizationID": "settings_controls",
+      "Japanese": "操作説明",
+      "English": "Controls"
+    },
+    {
+      "LocalizationID": "settings_reset",
+      "Japanese": "初期設定に戻す",
+      "English": "Restore defaults"
+    },
+    {
+      "LocalizationID": "settings_quit_game",
+      "Japanese": "ゲームを終了する",
+      "English": "Quit Game"
     }
   ]
 }

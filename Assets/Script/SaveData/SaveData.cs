@@ -7,6 +7,8 @@ namespace Base
 {
     public class SaveData : IDisposable
     {
+        public const string DefaultFileName = "save.msgpack";
+
         private string _saveDirectory;
         private readonly string _fileName;
         private readonly SaveDataContents _data = new SaveDataContents();
@@ -17,7 +19,7 @@ namespace Base
         public SaveDataContents Data => _data;
         public LanguageData LanguageData => _data.LanguageData;
 
-        public SaveData(string saveDirectory = null, string fileName = "save.msgpack")
+        public SaveData(string saveDirectory = null, string fileName = DefaultFileName)
         {
             _saveDirectory = saveDirectory ?? "";
             _fileName = fileName;
@@ -107,6 +109,7 @@ namespace Base
                     Validate(loaded);
                     // 参照を置き換えずに更新し、外部の購読を維持します。
                     _data.Version = loaded.Version;
+                    _data.Settings = loaded.Settings;
                     if (_data.LanguageData == null)
                         _data.LanguageData = new LanguageData();
                     _data.LanguageData.Language.Value = loaded.LanguageData.Language.Value;
@@ -136,6 +139,9 @@ namespace Base
 
             if (!Enum.IsDefined(typeof(LanguageData.LanguageType), data.LanguageData.Language.Value))
                 throw new InvalidDataException("保存された言語の値が正しくありません。");
+
+            data.Settings ??= new GameSettingsData();
+            data.Settings.Normalize();
         }
     }
 
@@ -145,6 +151,7 @@ namespace Base
     {
         [Key(0)] public int Version = 1;
         [Key(1)] public LanguageData LanguageData = new LanguageData();
+        [Key(2)] public GameSettingsData Settings = new GameSettingsData();
         // 今後のセーブ項目は新しい Key を付けてここに追加します。
     }
 }

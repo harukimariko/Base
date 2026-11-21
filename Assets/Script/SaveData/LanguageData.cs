@@ -14,9 +14,13 @@ namespace Base
             English = 1,
         }
 
+        public static LanguageType DefaultLanguage =>
+            UnityEngine.Application.systemLanguage == UnityEngine.SystemLanguage.Japanese
+                ? LanguageType.Japanese : LanguageType.English;
+
         [IgnoreMember]
         public ReactiveProperty<LanguageType> Language { get; } =
-            new ReactiveProperty<LanguageType>(LanguageType.Japanese);
+            new ReactiveProperty<LanguageType>(DefaultLanguage);
 
         // Key は以前と同じにし、ReactiveProperty 本体ではなく値だけ保存します。
         [Key(0)]

@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEngine;
 
 namespace Base
@@ -21,7 +22,8 @@ namespace Base
 
         private SaveDataMaster()
         {
-            _saveData = new SaveData();
+            var path = SaveLocation.ResolveFilePath(SaveLocation.ConfiguredPath);
+            _saveData = new SaveData(Path.GetDirectoryName(path), Path.GetFileName(path));
             _saveData.Load();
         }
 

@@ -1,0 +1,486 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Base
+{
+    internal sealed class GameSettingsMenu
+    {
+        private const float WindowWidth = 1160;
+        private const float WindowHeight = 650;
+        private const float ViewHeight = 532;
+        private const float SectionWidth = 826;
+        private const float ScrollDuration = 0.2f;
+
+        private static readonly Color Panel = new Color32(22, 29, 41, 255);
+        private static readonly Color Surface = new Color32(31, 41, 56, 255);
+        private static readonly Color Control = new Color32(45, 59, 77, 255);
+        private static readonly Color Accent = new Color32(38, 94, 115, 255);
+        private static readonly Color Text = new Color32(240, 245, 250, 255);
+        private static readonly Color Muted = new Color32(190, 206, 222, 255);
+
+        private readonly GameSettings _settings;
+        private readonly LocalizationIndex _localization;
+        private readonly TMP_FontAsset _font;
+        private readonly RectTransform _root;
+        private readonly RectTransform _window;
+        private readonly RectTransform _navigation;
+        private readonly RectTransform _content;
+        private readonly ScrollRect _scroll;
+        private readonly Button _dropdownFrame;
+        private readonly Button _dropdownOption;
+        private readonly RectTransform _dropdownList;
+        private readonly Slider _slider;
+        private readonly List<Section> _sections = new();
+        private readonly List<Action> _refresh = new();
+
+        private RectTransform _popup;
+        private float _popupScrollPosition;
+        private float _scrollFrom;
+        private float _scrollTo;
+        private float _scrollPosition;
+        private double _scrollStartedAt;
+        private bool _scrolling;
+        private int _selectedSection = -1;
+
+        private GameSettingsData Data => _settings.Data;
+
+        private sealed class Section
+        {
+            public RectTransform Root;
+            public Button Navigation;
+            public float Top;
+            public float Height;
+            public float NextRow = 62;
+        }
+
+        public GameSettingsMenu(RectTransform root, TMP_FontAsset font, Action close)
+        {
+            _settings = GameSettings.Instance;
+            _root = root;
+            _font = font;
+            _localization = Resources.Load<LocalizationIndex>("MasterData/LocalizationIndex");
+            _dropdownFrame = Resources.Load<GameObject>("Settings/DropdownFrame").GetComponent<Button>();
+            _dropdownOption = Resources.Load<GameObject>("Settings/DropdownOption").GetComponent<Button>();
+            _dropdownList = Resources.Load<GameObject>("Settings/DropdownList").GetComponent<RectTransform>();
+            _slider = Resources.Load<GameObject>("Settings/SettingsSlider").GetComponent<Slider>();
+
+            AddImage(root, new Color32(6, 10, 17, 192), true);
+            _window = Box(root, "Settings Window", 0, 0, WindowWidth, WindowHeight);
+            _window.anchorMin = _window.anchorMax = _window.pivot = new Vector2(0.5f, 0.5f);
+            _window.anchoredPosition = Vector2.zero;
+            AddImage(_window, Panel, true);
+            LocalizedLabel(_window, "settings_title", 28, 13, 850, 58, 34);
+            MakeButton(_window, "settings_close", 1004, 24, 128, 38, close);
+
+            var navigationPanel = Box(_window, "Categories", 24, 86, 234, ViewHeight);
+            AddImage(navigationPanel, Surface);
+            var navigationScroll = CreateScroll(navigationPanel, 12, 12, 210, 446, out _navigation);
+            navigationScroll.scrollSensitivity = 40;
+            MakeButton(navigationPanel, "settings_quit_game", 12, 476, 210, 42, () =>
+            {
+                _settings.FlushSave();
+                TitleManager.QuitGame();
+            }, "ui_title_quitbutton");
+
+            _scroll = CreateScroll(_window, 280, 86, SectionWidth, ViewHeight, out _content);
+            var scrollbarPrefab = Resources.Load<GameObject>("Settings/SettingsScrollbar").GetComponent<Scrollbar>();
+            var scrollbar = Object.Instantiate(scrollbarPrefab, _window);
+            Place((RectTransform)scrollbar.transform, 1120, 86, 12, ViewHeight);
+            _scroll.verticalScrollbar = scrollbar;
+            _scroll.onValueChanged.AddListener(_ =>
+            {
+                if (_popup != null && Mathf.Abs(_content.anchoredPosition.y - _popupScrollPosition) > 0.5f)
+                    DismissDropdown();
+                UpdateVisibleSections();
+            });
+
+            BuildSections();
+            _navigation.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, _sections.Count * 54);
+            var last = _sections[_sections.Count - 1];
+            _content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, last.Top + Mathf.Max(last.Height, ViewHeight));
+            Refresh();
+            UpdateVisibleSections();
+        }
+
+        public void Open()
+        {
+            Resize();
+            Refresh();
+            UpdateVisibleSections();
+        }
+
+        public void Close()
+        {
+            _scrolling = false;
+            DismissDropdown();
+            _settings.FlushSave();
+        }
+
+        public void Tick()
+        {
+            if (!_root.gameObject.activeInHierarchy)
+                return;
+
+            Resize();
+            if (!_scrolling)
+                return;
+
+            if (Mathf.Abs(_content.anchoredPosition.y - _scrollPosition) > 0.5f)
+            {
+                _scrolling = false;
+                return;
+            }
+
+            var elapsed = Time.realtimeSinceStartupAsDouble - _scrollStartedAt;
+            var t = Mathf.Clamp01((float)(elapsed / ScrollDuration));
+            _scrollPosition = Mathf.Lerp(_scrollFrom, _scrollTo, Mathf.SmoothStep(0, 1, t));
+            _scroll.verticalNormalizedPosition = 1 - _scrollPosition / (_content.rect.height - ViewHeight);
+            _scrolling = t < 1;
+            UpdateVisibleSections();
+        }
+
+        public void Refresh()
+        {
+            foreach (var refresh in _refresh)
+                refresh();
+        }
+
+        private void BuildSections()
+        {
+            var defaults = new GameSettingsData();
+            var game = AddSection("settings_game");
+            AddDropdown(game, "settings_language", new[] { "日本語", "English" },
+                () => (int)_settings.Language.Language.Value,
+                index => _settings.Language.Language.Value = (LanguageData.LanguageType)index);
+            AddDropdown(game, "settings_topmost", () => Options("settings_off", "settings_on"),
+                () => Data.AlwaysOnTop ? 1 : 0, index =>
+                {
+                    Data.AlwaysOnTop = index == 1;
+                    _settings.ApplyAlwaysOnTop();
+                }, GameSettings.SupportsAlwaysOnTop || Application.isEditor);
+            FinishSection(game, () =>
+            {
+                Data.AlwaysOnTop = defaults.AlwaysOnTop;
+                _settings.ApplyAlwaysOnTop();
+            });
+
+            var graphics = AddSection("settings_graphics");
+            AddFrameRate(graphics, "settings_active_fps", GameSettingsData.ActiveFrameRates,
+                () => Data.ActiveFps, fps => Data.ActiveFps = fps);
+            AddFrameRate(graphics, "settings_inactive_fps", GameSettingsData.InactiveFrameRates,
+                () => Data.InactiveFps, fps => Data.InactiveFps = fps);
+            AddDropdown(graphics, "settings_window_size",
+                GameSettingsData.WindowSizes.Select(size => $"{size.x} × {size.y}").ToArray(),
+                () => Data.WindowSizeIndex, index =>
+                {
+                    Data.WindowSizeIndex = index;
+                    if (!Data.Fullscreen)
+                        _settings.ApplyWindow();
+                });
+            AddDropdown(graphics, "settings_window_mode", () => Options("settings_windowed", "settings_fullscreen"),
+                () => Data.Fullscreen ? 1 : 0, index =>
+                {
+                    Data.Fullscreen = index == 1;
+                    _settings.ApplyWindow();
+                });
+            AddSlider(graphics, "settings_render_scale", 35, 150, () => Data.RenderPercent, value =>
+            {
+                Data.RenderPercent = value;
+                _settings.ApplyRenderScale();
+            });
+            FinishSection(graphics, () =>
+            {
+                Data.ActiveFps = defaults.ActiveFps;
+                Data.InactiveFps = defaults.InactiveFps;
+                Data.WindowSizeIndex = defaults.WindowSizeIndex;
+                Data.Fullscreen = defaults.Fullscreen;
+                Data.RenderPercent = defaults.RenderPercent;
+                _settings.ApplyFrameRate();
+                _settings.ApplyWindow();
+                _settings.ApplyRenderScale();
+            });
+
+            var sound = AddSection("settings_sound");
+            AddVolume(sound, "settings_master_volume", () => Data.MasterVolume, value => Data.MasterVolume = value);
+            AddVolume(sound, "settings_bgm_volume", () => Data.BGMVolume, value => Data.BGMVolume = value);
+            AddVolume(sound, "settings_system_se_volume", () => Data.SystemSEVolume, value => Data.SystemSEVolume = value);
+            FinishSection(sound, () =>
+            {
+                Data.MasterVolume = defaults.MasterVolume;
+                Data.BGMVolume = defaults.BGMVolume;
+                Data.SystemSEVolume = defaults.SystemSEVolume;
+                _settings.ApplyAudio();
+            });
+
+            var help = AddSection("settings_help");
+            AddRow(help, "settings_controls");
+            FinishSection(help, null);
+        }
+
+        private void AddFrameRate(Section section, string id, int[] choices, Func<int> get, Action<int> set)
+        {
+            AddDropdown(section, id, choices.Select(fps => $"{fps} FPS").ToArray(),
+                () => Array.IndexOf(choices, get()), index =>
+                {
+                    set(choices[index]);
+                    _settings.ApplyFrameRate();
+                });
+        }
+
+        private void AddVolume(Section section, string id, Func<int> get, Action<int> set)
+        {
+            AddSlider(section, id, 0, 200, get, value =>
+            {
+                set(value);
+                _settings.ApplyAudio();
+            });
+        }
+
+        private Section AddSection(string id)
+        {
+            var top = _sections.Count == 0 ? 0 : _sections[_sections.Count - 1].Top + _sections[_sections.Count - 1].Height + 14;
+            var section = new Section { Top = top, Root = Box(_content, id, 0, top, SectionWidth, 0) };
+            AddImage(section.Root, Surface);
+            LocalizedLabel(section.Root, id, 22, 10, 770, 46, 29);
+            section.Navigation = MakeButton(_navigation, id, 0, _sections.Count * 54, 210, 46, () => JumpTo(section));
+            _sections.Add(section);
+            return section;
+        }
+
+        private RectTransform AddRow(Section section, string id)
+        {
+            var row = Box(section.Root, id, 18, section.NextRow, 790, 55);
+            AddImage(row, Panel);
+            LocalizedLabel(row, id, 14, 0, 370, 55, 21);
+            section.NextRow += 61;
+            return row;
+        }
+
+        private void FinishSection(Section section, Action reset)
+        {
+            var button = MakeButton(section.Root, "settings_reset", 18, section.NextRow + 6, 230, 40, () =>
+            {
+                reset?.Invoke();
+                _settings.NotifyChanged();
+            });
+            button.interactable = reset != null;
+            section.Height = section.NextRow + 64;
+            section.Root.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, section.Height);
+        }
+
+        private void AddDropdown(Section section, string id, string[] options, Func<int> get, Action<int> set)
+            => AddDropdown(section, id, () => options, get, set);
+
+        private void AddDropdown(Section section, string id, Func<string[]> options, Func<int> get, Action<int> set, bool interactable = true)
+        {
+            var row = AddRow(section, id);
+            var frame = Object.Instantiate(_dropdownFrame, row);
+            var rect = (RectTransform)frame.transform;
+            Place(rect, 474, 8, 302, 39);
+            var label = Label(rect, "Value", 12, 0, 248, 39, 20);
+            Label(rect, "Expand", 268, 0, 25, 39, 15).text = "▼";
+            frame.interactable = interactable;
+            _refresh.Add(() => label.text = options()[get()]);
+            frame.onClick.AddListener(() => ShowDropdown(rect, options(), get(), index =>
+            {
+                set(index);
+                _settings.NotifyChanged();
+            }));
+        }
+
+        private void AddSlider(Section section, string id, int min, int max, Func<int> get, Action<int> set)
+        {
+            var row = AddRow(section, id);
+            var slider = Object.Instantiate(_slider, row);
+            Place((RectTransform)slider.transform, 414, 9, 282, 37);
+            slider.minValue = min;
+            slider.maxValue = max;
+            slider.wholeNumbers = true;
+            var label = Label(row, "Percent", 708, 0, 68, 55, 20);
+            label.alignment = TextAlignmentOptions.MidlineRight;
+            label.color = Muted;
+            _refresh.Add(() =>
+            {
+                slider.SetValueWithoutNotify(get());
+                label.text = $"{get()}%";
+            });
+            slider.onValueChanged.AddListener(value =>
+            {
+                set(Mathf.RoundToInt(value));
+                _settings.NotifyChanged();
+            });
+        }
+
+        private void ShowDropdown(RectTransform anchor, string[] options, int selected, Action<int> choose)
+        {
+            DismissDropdown();
+            _scrolling = false;
+            _popupScrollPosition = _content.anchoredPosition.y;
+            _popup = Box(_window, "Dropdown Overlay", 0, 0, WindowWidth, WindowHeight);
+            var blocker = _popup.gameObject.AddComponent<Button>();
+            blocker.targetGraphic = AddImage(_popup, Color.clear, true);
+            blocker.transition = Selectable.Transition.None;
+            blocker.navigation = new Navigation { mode = Navigation.Mode.None };
+            blocker.onClick.AddListener(DismissDropdown);
+
+            var point = _window.InverseTransformPoint(anchor.TransformPoint(new Vector3(0, -anchor.rect.height)));
+            var height = options.Length * 39 + 8;
+            var y = WindowHeight / 2 - point.y + 3;
+            if (y + height > WindowHeight - 18)
+                y -= height + anchor.rect.height + 6;
+            var list = Object.Instantiate(_dropdownList, _popup);
+            Place(list, point.x + WindowWidth / 2, y, 302, height);
+            for (var i = 0; i < options.Length; i++)
+            {
+                var index = i;
+                var option = Object.Instantiate(_dropdownOption, list);
+                var rect = (RectTransform)option.transform;
+                Place(rect, 4, 4 + i * 39, 294, 38);
+                if (i == selected)
+                    option.image.color = Accent;
+                Label(rect, "Value", 10, 0, 274, 38, 20).text = options[i];
+                option.onClick.AddListener(() =>
+                {
+                    DismissDropdown();
+                    choose(index);
+                });
+            }
+        }
+
+        private void DismissDropdown()
+        {
+            if (_popup == null)
+                return;
+
+            _popup.gameObject.SetActive(false);
+            Object.Destroy(_popup.gameObject);
+            _popup = null;
+        }
+
+        private void JumpTo(Section section)
+        {
+            DismissDropdown();
+            _scroll.StopMovement();
+            _scrollStartedAt = Time.realtimeSinceStartupAsDouble;
+            _scrollFrom = _scrollPosition = _content.anchoredPosition.y;
+            _scrollTo = section.Top;
+            _scrolling = true;
+        }
+
+        private void UpdateVisibleSections()
+        {
+            var top = _content.anchoredPosition.y;
+            var selected = 0;
+            for (var i = 0; i < _sections.Count; i++)
+            {
+                var section = _sections[i];
+                section.Root.gameObject.SetActive(section.Top < top + ViewHeight && section.Top + section.Height > top);
+                if (section.Top <= top + 1)
+                    selected = i;
+            }
+
+            if (_selectedSection == selected)
+                return;
+
+            if (_selectedSection >= 0)
+                _sections[_selectedSection].Navigation.image.color = Control;
+            _sections[selected].Navigation.image.color = Accent;
+            _selectedSection = selected;
+        }
+
+        private void Resize()
+        {
+            var scale = Mathf.Min(_root.rect.width * 0.92f / WindowWidth, _root.rect.height * 0.90f / WindowHeight);
+            if (scale > 0 && !Mathf.Approximately(_window.localScale.x, scale))
+                _window.localScale = new Vector3(scale, scale, 1);
+        }
+
+        private string Localize(string id, string fallbackId = null)
+        {
+            var language = _settings.Language.Language.Value;
+            if (_localization.TryGetText(id, language, out var text))
+                return text;
+            if (fallbackId != null && _localization.TryGetText(fallbackId, language, out var fallback))
+                return fallback;
+            return id;
+        }
+
+        private string[] Options(params string[] ids) => ids.Select(id => Localize(id)).ToArray();
+
+        private TMP_Text LocalizedLabel(RectTransform parent, string id, float x, float y, float width, float height, float size,
+            string fallbackId = null)
+        {
+            var label = Label(parent, id, x, y, width, height, size);
+            _refresh.Add(() => label.text = Localize(id, fallbackId));
+            return label;
+        }
+
+        private TMP_Text Label(RectTransform parent, string name, float x, float y, float width, float height, float size)
+        {
+            var label = Box(parent, name, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = _font;
+            label.fontSize = size;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            label.color = Text;
+            label.raycastTarget = false;
+            return label;
+        }
+
+        private Button MakeButton(RectTransform parent, string id, float x, float y, float width, float height, Action clicked,
+            string fallbackId = null)
+        {
+            var rect = Box(parent, id, x, y, width, height);
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = AddImage(rect, Control, true);
+            button.onClick.AddListener(() => clicked());
+            var label = LocalizedLabel(rect, id, 8, 0, width - 16, height, 19, fallbackId);
+            label.alignment = TextAlignmentOptions.Center;
+            return button;
+        }
+
+        private static ScrollRect CreateScroll(RectTransform parent, float x, float y, float width, float height, out RectTransform content)
+        {
+            var viewport = Box(parent, "Viewport", x, y, width, height);
+            AddImage(viewport, Color.clear, true);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            content = Box(viewport, "Content", 0, 0, width, 0);
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.inertia = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 44;
+            return scroll;
+        }
+
+        private static RectTransform Box(RectTransform parent, string name, float x, float y, float width, float height)
+        {
+            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            rect.gameObject.layer = parent.gameObject.layer;
+            rect.SetParent(parent, false);
+            Place(rect, x, y, width, height);
+            return rect;
+        }
+
+        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        private static Image AddImage(RectTransform rect, Color color, bool raycast = false)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = raycast;
+            return image;
+        }
+    }
+}

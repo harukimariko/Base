@@ -109,7 +109,7 @@ namespace Base
             return UniTask.CompletedTask;
         }
 
-        private void QuitGame()
+        public static void QuitGame()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
