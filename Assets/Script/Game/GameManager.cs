@@ -9,8 +9,12 @@ namespace Base
     {
         [SerializeField] private TitleManager _titleManager;
         [SerializeField] private GameObject _gameUI;
+        private bool _returningToTitle;
+        private float _previousTimeScale;
 
-        private async void Start()
+        public bool IsPaused { get; private set; }
+
+        private void Start()
         {
             if (!ValidateUIReferences())
                 return;
@@ -23,9 +27,7 @@ namespace Base
                 .Subscribe(_ => SetUIVisibility(true))
                 .AddTo(this);
 
-            await Entry();
-            if (this != null)
-                await ReturnToTitleAsync();
+            ReturnToTitleAsync().Forget();
         }
 
         /// <summary>
@@ -34,14 +36,50 @@ namespace Base
         /// </summary>
         public async UniTask ReturnToTitleAsync()
         {
-            if (!ValidateUIReferences())
+            if (_returningToTitle || !ValidateUIReferences())
                 return;
 
-            // 非アクティブでもメソッドは呼べるため、ロードが成功してからUIを切り替えます。
-            await _titleManager.LoadTitleSceneAsync();
-            if (this != null && _titleManager != null && _gameUI != null)
-                SetUIVisibility(false);
+            _returningToTitle = true;
+            try
+            {
+                GameProgress.Instance.AutoSave();
+                await _titleManager.LoadTitleSceneAsync(() =>
+                {
+                    if (this == null)
+                        return;
+
+                    GameProgress.Instance.End();
+                    SetUIVisibility(false);
+                    SetPaused(false);
+                });
+            }
+            finally
+            {
+                _returningToTitle = false;
+            }
         }
+
+        public void SetPaused(bool paused)
+        {
+            if (IsPaused == paused)
+                return;
+
+            if (paused)
+                _previousTimeScale = Time.timeScale;
+
+            IsPaused = paused;
+            Time.timeScale = paused ? 0 : _previousTimeScale;
+        }
+
+        private void Update()
+        {
+            if (!_returningToTitle)
+                GameProgress.Instance.Tick(Time.deltaTime);
+        }
+
+        private void OnApplicationQuit() => GameProgress.Instance.AutoSave();
+
+        private void OnDestroy() => SetPaused(false);
 
         private void SetUIVisibility(bool showGameUI)
         {
@@ -58,9 +96,5 @@ namespace Base
             return false;
         }
 
-        private UniTask Entry()
-        {
-            return UniTask.CompletedTask;
-        }
     }
 }

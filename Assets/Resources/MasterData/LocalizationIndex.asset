@@ -91,3 +91,51 @@ MonoBehaviour:
   - LocalizationID: settings_quit_game
     Japanese: "\u30B2\u30FC\u30E0\u3092\u7D42\u4E86\u3059\u308B"
     English: Quit Game
+  - LocalizationID: ui_title_continuebutton
+    Japanese: "\u7D9A\u304D\u304B\u3089"
+    English: "Continue"
+  - LocalizationID: ui_loading
+    Japanese: "\u30ED\u30FC\u30C9\u4E2D\u2026"
+    English: "Loading\u2026"
+  - LocalizationID: pause_resume
+    Japanese: "\u30B2\u30FC\u30E0\u306B\u623B\u308B"
+    English: "Resume"
+  - LocalizationID: pause_return_to_title
+    Japanese: "\u30BF\u30A4\u30C8\u30EB\u306B\u623B\u308B"
+    English: "Return to Title"
+  - LocalizationID: settings_auto_save
+    Japanese: "\u30AA\u30FC\u30C8\u30BB\u30FC\u30D6\u6709\u52B9\u5316"
+    English: "Enable Autosave"
+  - LocalizationID: settings_save_data
+    Japanese: "\u30BB\u30FC\u30D6\u30C7\u30FC\u30BF"
+    English: "Save data"
+  - LocalizationID: title_last_played
+    Japanese: "\u6700\u7D42\u30D7\u30EC\u30A4\uFF1A{0}"
+    English: "Last played: {0}"
+  - LocalizationID: save_delete_action
+    Japanese: "\u30BB\u30FC\u30D6\u30C7\u30FC\u30BF\u3092\u524A\u9664"
+    English: "Delete Save Data"
+  - LocalizationID: save_delete_prompt
+    Japanese: "\u9032\u884C\u72B6\u6CC1\u3068\u8A2D\u5B9A\u3092\u524A\u9664\u3057\u307E\u3059\u3002\u3088\u308D\u3057\u3044\u3067\u3059\u304B\uFF1F"
+    English: "Delete your progress and settings?"
+  - LocalizationID: save_delete_yes
+    Japanese: "\u524A\u9664\u3059\u308B"
+    English: "Delete"
+  - LocalizationID: save_delete_no
+    Japanese: "\u3057\u306A\u3044"
+    English: "Cancel"
+  - LocalizationID: save_status_saving
+    Japanese: "\u4FDD\u5B58\u4E2D\u2026"
+    English: "Saving\u2026"
+  - LocalizationID: save_status_saved
+    Japanese: "\u4FDD\u5B58\u3057\u307E\u3057\u305F"
+    English: "Game saved"
+  - LocalizationID: save_status_failed
+    Japanese: "\u4FDD\u5B58\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    English: "Save failed"
+  - LocalizationID: save_status_deleted
+    Japanese: "\u30BB\u30FC\u30D6\u30C7\u30FC\u30BF\u3092\u524A\u9664\u3057\u307E\u3057\u305F"
+    English: "Save data deleted"
+  - LocalizationID: save_status_delete_failed
+    Japanese: "\u30BB\u30FC\u30D6\u30C7\u30FC\u30BF\u3092\u524A\u9664\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F"
+    English: "Could not delete save data"

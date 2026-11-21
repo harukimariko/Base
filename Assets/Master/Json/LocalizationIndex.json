@@ -129,6 +129,86 @@
       "LocalizationID": "settings_quit_game",
       "Japanese": "ゲームを終了する",
       "English": "Quit Game"
+    },
+    {
+      "LocalizationID": "ui_title_continuebutton",
+      "Japanese": "続きから",
+      "English": "Continue"
+    },
+    {
+      "LocalizationID": "ui_loading",
+      "Japanese": "ロード中…",
+      "English": "Loading…"
+    },
+    {
+      "LocalizationID": "pause_resume",
+      "Japanese": "ゲームに戻る",
+      "English": "Resume"
+    },
+    {
+      "LocalizationID": "pause_return_to_title",
+      "Japanese": "タイトルに戻る",
+      "English": "Return to Title"
+    },
+    {
+      "LocalizationID": "settings_auto_save",
+      "Japanese": "オートセーブ有効化",
+      "English": "Enable Autosave"
+    },
+    {
+      "LocalizationID": "settings_save_data",
+      "Japanese": "セーブデータ",
+      "English": "Save data"
+    },
+    {
+      "LocalizationID": "title_last_played",
+      "Japanese": "最終プレイ：{0}",
+      "English": "Last played: {0}"
+    },
+    {
+      "LocalizationID": "save_delete_action",
+      "Japanese": "セーブデータを削除",
+      "English": "Delete Save Data"
+    },
+    {
+      "LocalizationID": "save_delete_prompt",
+      "Japanese": "進行状況と設定を削除します。よろしいですか？",
+      "English": "Delete your progress and settings?"
+    },
+    {
+      "LocalizationID": "save_delete_yes",
+      "Japanese": "削除する",
+      "English": "Delete"
+    },
+    {
+      "LocalizationID": "save_delete_no",
+      "Japanese": "しない",
+      "English": "Cancel"
+    },
+    {
+      "LocalizationID": "save_status_saving",
+      "Japanese": "保存中…",
+      "English": "Saving…"
+    },
+    {
+      "LocalizationID": "save_status_saved",
+      "Japanese": "保存しました",
+      "English": "Game saved"
+    },
+    {
+      "LocalizationID": "save_status_failed",
+      "Japanese": "保存に失敗しました",
+      "English": "Save failed"
+    },
+    {
+      "LocalizationID": "save_status_deleted",
+      "Japanese": "セーブデータを削除しました",
+      "English": "Save data deleted"
+    },
+    {
+      "LocalizationID": "save_status_delete_failed",
+      "Japanese": "セーブデータを削除できませんでした",
+      "English": "Could not delete save data"
     }
   ]
 }

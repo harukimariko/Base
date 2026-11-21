@@ -49,6 +49,7 @@ MonoBehaviour:
   _startButton: {fileID: 2129902329599372493}
   _quitButton: {fileID: 9000807147768060307}
   _loadGameSceneName: FirstStep
+  _loadingView: {fileID: 1006, guid: bdbc099aae9b497a914e1c45710327c2, type: 3}
 --- !u!1 &4740664222578808434
 GameObject:
   m_ObjectHideFlags: 0

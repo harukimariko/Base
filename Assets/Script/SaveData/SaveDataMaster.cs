@@ -1,8 +1,18 @@
+using System;
 using System.IO;
 using UnityEngine;
 
 namespace Base
 {
+    internal enum SaveStatus
+    {
+        Saving,
+        Saved,
+        Failed,
+        Deleted,
+        DeleteFailed,
+    }
+
     public sealed class SaveDataMaster
     {
         private static SaveDataMaster _instance;
@@ -13,6 +23,7 @@ namespace Base
         public SaveDataContents Data => _saveData.Data;
         public LanguageData LanguageData => _saveData.LanguageData;
         public string SaveFilePath => _saveData.SaveFilePath;
+        internal event Action<SaveStatus> StatusChanged;
 
         public string SaveDirectory
         {
@@ -27,7 +38,20 @@ namespace Base
             _saveData.Load();
         }
 
-        public bool Save() => _saveData.Save();
+        public bool Save()
+        {
+            StatusChanged?.Invoke(SaveStatus.Saving);
+            var success = _saveData.Save();
+            StatusChanged?.Invoke(success ? SaveStatus.Saved : SaveStatus.Failed);
+            return success;
+        }
+
+        public bool Delete()
+        {
+            var success = _saveData.Delete();
+            StatusChanged?.Invoke(success ? SaveStatus.Deleted : SaveStatus.DeleteFailed);
+            return success;
+        }
         public bool Load() => _saveData.Load();
 
         // ドメイン再読み込みを無効にした場合も前回の再生状態を持ち越しません。

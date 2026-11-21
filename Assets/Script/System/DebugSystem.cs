@@ -1,6 +1,4 @@
-using System;
 using Cysharp.Threading.Tasks;
-using R3;
 using UnityDebugSheet;
 using UnityEngine;
 
@@ -15,7 +13,6 @@ namespace Base
         private DefaultDebugPageBase _page;
         private int _titleButtonId = -1;
         private bool _isReturningToTitle;
-        private IDisposable _cursorVisibilitySubscription;
 
         private void Start()
         {
@@ -40,18 +37,8 @@ namespace Base
                 _debugSheet = Instantiate(_debugSheetPrefab);
             }
 
-            var drawer = _debugSheet.GetComponentInChildren<DebugSheetDrawer>(true);
-            if (drawer != null)
-            {
-                _cursorVisibilitySubscription = Observable.FromEvent<float>(
-                        handler => drawer.ProgressUpdated += handler,
-                        handler => drawer.ProgressUpdated -= handler)
-                    .Select(progress => progress > drawer.MinProgress && !Mathf.Approximately(progress, drawer.MinProgress))
-                    .DistinctUntilChanged()
-                    .Subscribe(MouseController.SetSystemCursorVisibilityOverride);
-
-                MouseController.SetSystemCursorVisibilityOverride(drawer.Progress > drawer.MinProgress);
-            }
+            // Ctrl+Shift+L+D でセーブ削除確認を開くときに、デバッグ画面が重ならないようにします。
+            _debugSheet.KeyboardShortcut.Alt = true;
 
             if (_debugSheet.InitialDebugPage != null)
                 RegisterButtons(_debugSheet.InitialDebugPage as DefaultDebugPageBase);
@@ -96,9 +83,6 @@ namespace Base
 
         private void OnDestroy()
         {
-            _cursorVisibilitySubscription?.Dispose();
-            MouseController.SetSystemCursorVisibilityOverride(false);
-
             // DebugSheetはシーンを越えて残るため、このコンポーネントのボタンだけ解除します。
             if (_page != null && _titleButtonId >= 0)
                 _page.RemoveItem(_titleButtonId);

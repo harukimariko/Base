@@ -1,5 +1,7 @@
+using System;
 using Cysharp.Threading.Tasks;
 using R3;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
@@ -15,11 +17,20 @@ namespace Base
         [SerializeField] private Button _startButton;
         [SerializeField] private Button _quitButton;
         [SerializeField] private string _loadGameSceneName = "FirstStep";
+        [SerializeField] private SceneLoadingView _loadingView;
 
         public readonly ReactiveProperty<bool> IsGameSceneLoaded = new ReactiveProperty<bool>(false);
 
         private bool _isLoading;
         private bool _titleSceneLoaded;
+        private Button _continueButton;
+        private Button _optionButton;
+        private TitleScreenControls _controls;
+
+        private GameProgressData SavedProgress => SaveDataMaster.Instance.Data.Progress;
+        private bool CanContinue => SavedProgress != null
+            && string.Equals(SavedProgress.SceneName, _loadGameSceneName, StringComparison.OrdinalIgnoreCase)
+            && AdditiveSceneLoader.CanLoad(SavedProgress.SceneName);
 
         private void Awake()
         {
@@ -27,10 +38,24 @@ namespace Base
             {
                 StartGame().Forget();
             }).AddTo(this);
+            var title = (RectTransform)_startButton.transform.parent;
+            _continueButton = title.Find("ContinueButton")?.GetComponent<Button>();
+            if (_continueButton != null)
+                _continueButton.onClick.AddListener(() => ContinueGame().Forget());
             _quitButton.OnClickAsObservable().Subscribe(_ =>
             {
                 QuitGame();
             }).AddTo(this);
+            _optionButton = title.Find("OptionButton")?.GetComponent<Button>();
+            var label = _startButton.GetComponentInChildren<TMP_Text>();
+            if (_optionButton != null && label != null)
+            {
+                _controls = new TitleScreenControls(title, label.font, RefreshButtons);
+                _optionButton.onClick.AddListener(_controls.OpenSettings);
+                SaveDataMaster.Instance.LanguageData.Language.Subscribe(_ => _controls.Refresh()).AddTo(this);
+                SaveStatusView.Create(transform.root, label.font);
+            }
+            RefreshButtons();
         }
 
         private void OnEnable()
@@ -41,72 +66,104 @@ namespace Base
 
         private void OnDisable()
         {
+            _controls?.Close();
             if (_titleUI != null)
                 _titleUI.SetActive(false);
         }
 
-        private void OnDestroy() => IsGameSceneLoaded.Dispose();
+        private void Update() => _controls?.Tick(_titleSceneLoaded && !_isLoading);
 
-        public async UniTask LoadTitleSceneAsync()
+        private void OnDestroy()
+        {
+            _controls?.Dispose();
+            IsGameSceneLoaded.Dispose();
+        }
+
+        public async UniTask LoadTitleSceneAsync(Action onLoaded = null)
         {
             // ゲーム開始中に戻る要求が来た場合も、開始処理の完了後にタイトルへ交換します。
             if (_isLoading)
                 await UniTask.WaitUntil(() => this == null || !_isLoading);
 
-            if (this == null || _titleSceneLoaded)
+            if (this == null)
                 return;
 
+            if (_titleSceneLoaded)
+            {
+                onLoaded?.Invoke();
+                return;
+            }
+
             _isLoading = true;
-            _startButton.interactable = false;
+            RefreshButtons();
             try
             {
-                await AdditiveSceneLoader.SwitchSceneAsync(_titleSceneName);
-                if (this == null)
-                    return;
+                await SceneLoadingView.LoadAsync(_loadingView, transform.root, _titleSceneName, () =>
+                {
+                    if (this == null)
+                        return;
 
-                _titleSceneLoaded = true;
-                IsGameSceneLoaded.Value = false;
+                    _titleSceneLoaded = true;
+                    IsGameSceneLoaded.Value = false;
+                    onLoaded?.Invoke();
+                });
             }
             finally
             {
                 _isLoading = false;
                 if (this != null)
-                    _startButton.interactable = _titleSceneLoaded;
+                    RefreshButtons();
             }
         }
 
-        public async UniTask StartGame()
+        public UniTask StartGame() => StartGameAsync(null);
+
+        public UniTask ContinueGame() => CanContinue ? StartGameAsync(SavedProgress) : UniTask.CompletedTask;
+
+        private async UniTask StartGameAsync(GameProgressData checkpoint)
         {
-            if (_isLoading || !_titleSceneLoaded || IsGameSceneLoaded.Value)
+            if (_isLoading || !_titleSceneLoaded || IsGameSceneLoaded.Value || _controls?.IsModalOpen == true)
                 return;
 
             _isLoading = true;
-            _startButton.interactable = false;
+            RefreshButtons();
+            GameProgress.Instance.Begin(checkpoint?.SceneName ?? _loadGameSceneName, checkpoint);
             try
             {
-                await Entry();
-                if (this == null)
-                    return;
+                await SceneLoadingView.LoadAsync(_loadingView, transform.root, checkpoint?.SceneName ?? _loadGameSceneName, () =>
+                {
+                    if (this == null)
+                        return;
 
-                // タイトルシーンをアンロードしてから、ゲームシーンをAdditiveでロードします。
-                await AdditiveSceneLoader.SwitchSceneAsync(_loadGameSceneName);
-                if (this == null)
-                    return;
-
-                _titleSceneLoaded = false;
-                IsGameSceneLoaded.Value = true;
+                    _titleSceneLoaded = false;
+                    GameProgress.Instance.SceneReady();
+                    IsGameSceneLoaded.Value = true;
+                });
+            }
+            catch
+            {
+                if (this != null && !IsGameSceneLoaded.Value)
+                    GameProgress.Instance.End();
+                throw;
             }
             finally
             {
                 _isLoading = false;
                 if (this != null)
-                    _startButton.interactable = !IsGameSceneLoaded.Value;
+                    RefreshButtons();
             }
         }
 
-        private UniTask Entry()
+        private void RefreshButtons()
         {
-            return UniTask.CompletedTask;
+            var canStart = _titleSceneLoaded && !_isLoading && _controls?.IsModalOpen != true;
+            _startButton.interactable = canStart;
+            if (_continueButton != null)
+                _continueButton.interactable = canStart && CanContinue;
+            if (_optionButton != null)
+                _optionButton.interactable = canStart;
+            _quitButton.interactable = !_isLoading && _controls?.IsModalOpen != true;
+            _controls?.Refresh();
         }
 
         public static void QuitGame()

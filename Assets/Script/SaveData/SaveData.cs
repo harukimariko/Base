@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+#endif
 using MessagePack;
 using UnityEngine;
 
@@ -67,10 +71,7 @@ namespace Base
                 // 書き込みが完了するまでは既存のセーブファイルを置き換えません。
                 temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllBytes(temporaryPath, bytes);
-                if (File.Exists(path))
-                    File.Replace(temporaryPath, path, null);
-                else
-                    File.Move(temporaryPath, path);
+                CommitFile(temporaryPath, path);
 
                 return true;
             }
@@ -94,6 +95,27 @@ namespace Base
             }
         }
 
+        private static void CommitFile(string temporaryPath, string path)
+        {
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+            // 一時ファイルは同じディレクトリにあるため、保存先を削除せずに名前を置き換えます。
+            const uint replaceExisting = 0x1;
+            if (!MoveFileEx(temporaryPath, path, replaceExisting))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+#else
+            if (File.Exists(path))
+                File.Replace(temporaryPath, path, null);
+            else
+                File.Move(temporaryPath, path);
+#endif
+        }
+
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+        [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileEx(string existingPath, string newPath, uint flags);
+#endif
+
         public bool Load()
         {
             try
@@ -110,6 +132,7 @@ namespace Base
                     // 参照を置き換えずに更新し、外部の購読を維持します。
                     _data.Version = loaded.Version;
                     _data.Settings = loaded.Settings;
+                    _data.Progress = loaded.Progress;
                     if (_data.LanguageData == null)
                         _data.LanguageData = new LanguageData();
                     _data.LanguageData.Language.Value = loaded.LanguageData.Language.Value;
@@ -128,6 +151,31 @@ namespace Base
         }
 
         public void Dispose() => _data.LanguageData?.Dispose();
+
+        public bool Delete()
+        {
+            try
+            {
+                try
+                {
+                    File.Delete(SaveFilePath);
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    // 保存フォルダーが未作成の場合も、削除対象はありません。
+                }
+                _data.Version = 1;
+                _data.Progress = null;
+                _data.Settings = new GameSettingsData();
+                _data.LanguageData.SavedLanguage = Base.LanguageData.DefaultLanguage;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"セーブデータを削除できませんでした: {exception.Message}");
+                return false;
+            }
+        }
 
         private static void Validate(SaveDataContents data)
         {
@@ -152,6 +200,7 @@ namespace Base
         [Key(0)] public int Version = 1;
         [Key(1)] public LanguageData LanguageData = new LanguageData();
         [Key(2)] public GameSettingsData Settings = new GameSettingsData();
+        [Key(3)] public GameProgressData Progress;
         // 今後のセーブ項目は新しい Key を付けてここに追加します。
     }
 }

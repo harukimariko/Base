@@ -43,10 +43,22 @@ namespace Base
         private void Start()
         {
             Application.runInBackground = true;
+            _mixer = Resources.Load<AudioMixer>("Settings/GameAudio");
+            ApplyAll();
+        }
+
+        internal void ReloadAfterSaveDeletion()
+        {
+            _saveAt = float.PositiveInfinity;
+            ApplyAll();
+            Changed?.Invoke();
+        }
+
+        private void ApplyAll()
+        {
             ApplyFrameRate(Application.isFocused);
             ApplyWindow();
             ApplyRenderScale();
-            _mixer = Resources.Load<AudioMixer>("Settings/GameAudio");
             ApplyAudio();
         }
 

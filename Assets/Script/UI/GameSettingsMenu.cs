@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -58,7 +59,8 @@ namespace Base
             public float NextRow = 62;
         }
 
-        public GameSettingsMenu(RectTransform root, TMP_FontAsset font, Action close)
+        public GameSettingsMenu(RectTransform root, TMP_FontAsset font, Action close, Action returnToTitle = null,
+            Action deleteSave = null)
         {
             _settings = GameSettings.Instance;
             _root = root;
@@ -75,12 +77,14 @@ namespace Base
             _window.anchoredPosition = Vector2.zero;
             AddImage(_window, Panel, true);
             LocalizedLabel(_window, "settings_title", 28, 13, 850, 58, 34);
-            MakeButton(_window, "settings_close", 1004, 24, 128, 38, close);
+            MakeButton(_window, returnToTitle != null ? "pause_resume" : "settings_close", 956, 24, 176, 38, close);
 
             var navigationPanel = Box(_window, "Categories", 24, 86, 234, ViewHeight);
             AddImage(navigationPanel, Surface);
-            var navigationScroll = CreateScroll(navigationPanel, 12, 12, 210, 446, out _navigation);
+            var navigationScroll = CreateScroll(navigationPanel, 12, 12, 210, 402, out _navigation);
             navigationScroll.scrollSensitivity = 40;
+            if (returnToTitle != null)
+                MakeButton(navigationPanel, "pause_return_to_title", 12, 428, 210, 42, returnToTitle);
             MakeButton(navigationPanel, "settings_quit_game", 12, 476, 210, 42, () =>
             {
                 _settings.FlushSave();
@@ -90,7 +94,10 @@ namespace Base
             _scroll = CreateScroll(_window, 280, 86, SectionWidth, ViewHeight, out _content);
             var scrollbarPrefab = Resources.Load<GameObject>("Settings/SettingsScrollbar").GetComponent<Scrollbar>();
             var scrollbar = Object.Instantiate(scrollbarPrefab, _window);
-            Place((RectTransform)scrollbar.transform, 1120, 86, 12, ViewHeight);
+            Place((RectTransform)scrollbar.transform, 1110, 86, 22, ViewHeight);
+            var press = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            press.callback.AddListener(_ => _scrolling = false);
+            scrollbar.gameObject.AddComponent<EventTrigger>().triggers.Add(press);
             _scroll.verticalScrollbar = scrollbar;
             _scroll.onValueChanged.AddListener(_ =>
             {
@@ -99,7 +106,7 @@ namespace Base
                 UpdateVisibleSections();
             });
 
-            BuildSections();
+            BuildSections(deleteSave);
             _navigation.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, _sections.Count * 54);
             var last = _sections[_sections.Count - 1];
             _content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, last.Top + Mathf.Max(last.Height, ViewHeight));
@@ -150,23 +157,29 @@ namespace Base
                 refresh();
         }
 
-        private void BuildSections()
+        private void BuildSections(Action deleteSave)
         {
             var defaults = new GameSettingsData();
             var game = AddSection("settings_game");
             AddDropdown(game, "settings_language", new[] { "日本語", "English" },
                 () => (int)_settings.Language.Language.Value,
                 index => _settings.Language.Language.Value = (LanguageData.LanguageType)index);
-            AddDropdown(game, "settings_topmost", () => Options("settings_off", "settings_on"),
-                () => Data.AlwaysOnTop ? 1 : 0, index =>
+            AddOnOffButtons(game, "settings_topmost", () => Data.AlwaysOnTop, enabled =>
                 {
-                    Data.AlwaysOnTop = index == 1;
+                    Data.AlwaysOnTop = enabled;
                     _settings.ApplyAlwaysOnTop();
                 }, GameSettings.SupportsAlwaysOnTop || Application.isEditor);
+            AddOnOffButtons(game, "settings_auto_save", () => Data.AutoSaveEnabled, SetAutoSave);
+            if (deleteSave != null)
+            {
+                var row = AddRow(game, "settings_save_data");
+                MakeButton(row, "save_delete_action", 474, 8, 302, 39, deleteSave);
+            }
             FinishSection(game, () =>
             {
                 Data.AlwaysOnTop = defaults.AlwaysOnTop;
                 _settings.ApplyAlwaysOnTop();
+                SetAutoSave(defaults.AutoSaveEnabled);
             });
 
             var graphics = AddSection("settings_graphics");
@@ -220,6 +233,39 @@ namespace Base
             var help = AddSection("settings_help");
             AddRow(help, "settings_controls");
             FinishSection(help, null);
+        }
+
+        private void AddOnOffButtons(Section section, string id, Func<bool> get, Action<bool> set, bool interactable = true)
+        {
+            var row = AddRow(section, id);
+            var on = MakeButton(row, "settings_on", 474, 8, 146, 39, () => Select(true));
+            var off = MakeButton(row, "settings_off", 630, 8, 146, 39, () => Select(false));
+            on.interactable = off.interactable = interactable;
+            _refresh.Add(() =>
+            {
+                var enabled = get();
+                on.image.color = enabled ? Accent : Control;
+                off.image.color = enabled ? Control : Accent;
+            });
+
+            void Select(bool enabled)
+            {
+                if (enabled == get())
+                    return;
+
+                set(enabled);
+                _settings.NotifyChanged();
+            }
+        }
+
+        private void SetAutoSave(bool enabled)
+        {
+            if (Data.AutoSaveEnabled == enabled)
+                return;
+
+            Data.AutoSaveEnabled = enabled;
+            if (enabled)
+                GameProgress.Instance.AutoSave();
         }
 
         private void AddFrameRate(Section section, string id, int[] choices, Func<int> get, Action<int> set)
@@ -422,8 +468,13 @@ namespace Base
 
         private TMP_Text Label(RectTransform parent, string name, float x, float y, float width, float height, float size)
         {
-            var label = Box(parent, name, x, y, width, height).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = _font;
+            return MakeLabel(Box(parent, name, x, y, width, height), _font, size);
+        }
+
+        internal static TMP_Text MakeLabel(RectTransform rect, TMP_FontAsset font, float size)
+        {
+            var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            label.font = font;
             label.fontSize = size;
             label.alignment = TextAlignmentOptions.MidlineLeft;
             label.color = Text;
@@ -459,7 +510,7 @@ namespace Base
             return scroll;
         }
 
-        private static RectTransform Box(RectTransform parent, string name, float x, float y, float width, float height)
+        internal static RectTransform Box(RectTransform parent, string name, float x, float y, float width, float height)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.gameObject.layer = parent.gameObject.layer;
@@ -468,14 +519,14 @@ namespace Base
             return rect;
         }
 
-        private static void Place(RectTransform rect, float x, float y, float width, float height)
+        internal static void Place(RectTransform rect, float x, float y, float width, float height)
         {
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
             rect.anchoredPosition = new Vector2(x, -y);
             rect.sizeDelta = new Vector2(width, height);
         }
 
-        private static Image AddImage(RectTransform rect, Color color, bool raycast = false)
+        internal static Image AddImage(RectTransform rect, Color color, bool raycast = false)
         {
             var image = rect.gameObject.AddComponent<Image>();
             image.color = color;

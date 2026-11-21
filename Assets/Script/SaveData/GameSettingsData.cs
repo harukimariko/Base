@@ -21,6 +21,7 @@ namespace Base
         [Key(6)] public int MasterVolume = 100;
         [Key(7)] public int BGMVolume = 100;
         [Key(8)] public int SystemSEVolume = 100;
+        [Key(9)] public bool AutoSaveEnabled = true;
 
         public void Normalize()
         {

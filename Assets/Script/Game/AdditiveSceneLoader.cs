@@ -28,7 +28,8 @@ namespace Base
         /// 連続した呼び出しは順番に処理します。同じシーンの指定は何もしません。
         /// </summary>
         /// <param name="sceneName">Build ProfilesのScene Listに登録したシーン名、またはフルパス。</param>
-        public static async UniTask SwitchSceneAsync(string sceneName)
+        /// <param name="progress">ロードとアンロード全体の進捗。</param>
+        public static async UniTask SwitchSceneAsync(string sceneName, IProgress<float> progress = null)
         {
             if (string.IsNullOrWhiteSpace(sceneName))
                 throw new ArgumentException("シーン名を指定してください。", nameof(sceneName));
@@ -41,28 +42,35 @@ namespace Base
             {
                 await UniTask.SwitchToMainThread();
 
-                // ロード先を検証してから、現在のシーンをアンロードします。
                 var buildIndex = FindBuildIndex(sceneName);
+                if (buildIndex < 0)
+                    throw new ArgumentException($"シーン '{sceneName}' が Build Profiles に登録されていません。", nameof(sceneName));
+
                 var targetScene = SceneManager.GetSceneByBuildIndex(buildIndex);
                 if (targetScene.IsValid() && targetScene.isLoaded)
                 {
                     if (_loadedScene.IsValid() && targetScene == _loadedScene)
+                    {
+                        progress?.Report(1);
                         return;
+                    }
 
                     throw new InvalidOperationException(
                         $"シーン '{sceneName}' は既に別の処理でロードされています。");
                 }
 
-                if (_loadedScene.IsValid() && _loadedScene.isLoaded)
+                var previous = _loadedScene;
+                var hasPrevious = previous.IsValid() && previous.isLoaded;
+                if (hasPrevious)
                 {
                     if (SceneManager.loadedSceneCount <= 1)
                         throw new InvalidOperationException("交換対象とは別に、管理用シーンをロードしたままにしてください。");
 
-                    var unloadOperation = SceneManager.UnloadSceneAsync(_loadedScene);
+                    var unloadOperation = SceneManager.UnloadSceneAsync(previous);
                     if (unloadOperation == null)
-                        throw new InvalidOperationException($"シーン '{_loadedScene.name}' をアンロードできませんでした。");
+                        throw new InvalidOperationException($"シーン '{previous.name}' をアンロードできませんでした。");
 
-                    await unloadOperation;
+                    await TrackAsync(unloadOperation, progress, 0, 0.15f);
                     _loadedScene = default;
                 }
 
@@ -70,13 +78,30 @@ namespace Base
                 if (loadOperation == null)
                     throw new InvalidOperationException($"シーン '{sceneName}' をロードできませんでした。");
 
-                await loadOperation;
-                _loadedScene = SceneManager.GetSceneByBuildIndex(buildIndex);
+                await TrackAsync(loadOperation, progress, hasPrevious ? 0.15f : 0, 1);
+                targetScene = SceneManager.GetSceneByBuildIndex(buildIndex);
+                if (!targetScene.IsValid() || !targetScene.isLoaded)
+                    throw new InvalidOperationException($"シーン '{sceneName}' のロードが完了しませんでした。");
+
+                _loadedScene = targetScene;
+                SceneManager.SetActiveScene(targetScene);
             }
             finally
             {
                 switchLock.Release();
             }
+        }
+
+        public static bool CanLoad(string sceneName) => FindBuildIndex(sceneName) >= 0;
+
+        private static async UniTask TrackAsync(AsyncOperation operation, IProgress<float> progress, float from, float to)
+        {
+            while (!operation.isDone)
+            {
+                progress?.Report(Mathf.Lerp(from, to, operation.progress));
+                await UniTask.Yield();
+            }
+            progress?.Report(to);
         }
 
         private static int FindBuildIndex(string sceneName)
@@ -89,8 +114,7 @@ namespace Base
                     return index;
             }
 
-            throw new ArgumentException(
-                $"シーン '{sceneName}' がBuild ProfilesのScene Listに登録されていません。", nameof(sceneName));
+            return -1;
         }
     }
 }

@@ -3,6 +3,7 @@ using DG.Tweening;
 using R3;
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Base
@@ -16,9 +17,13 @@ namespace Base
 
         private Tween _tween;
         private GameSettingsMenu _menu;
+        private GameManager _gameManager;
+        private bool _open;
+        private bool _returningToTitle;
 
         void IUserInterface.Start()
         {
+            _gameManager = GetComponentInParent<GameManager>();
             _openButton.OnClickAsObservable().Subscribe(_ =>
             {
                 OpenCanvas().Forget();
@@ -29,16 +34,33 @@ namespace Base
             _canvasGroup.gameObject.SetActive(false);
         }
 
-        void IUserInterface.Update() => _menu?.Tick();
+        void IUserInterface.Update()
+        {
+            _menu?.Tick();
+            if (_returningToTitle || (Keyboard.current?.escapeKey.wasPressedThisFrame != true
+                && Gamepad.current?.startButton.wasPressedThisFrame != true))
+                return;
+
+            if (_open)
+                CloseCanvas().Forget();
+            else
+                OpenCanvas().Forget();
+        }
 
         private async UniTask OpenCanvas()
         {
+            if (_open || _returningToTitle)
+                return;
+
             if (_menu == null)
             {
-                _menu = new GameSettingsMenu((RectTransform)_canvasGroup.transform, _font, () => CloseCanvas().Forget());
+                _menu = new GameSettingsMenu((RectTransform)_canvasGroup.transform, _font,
+                    () => CloseCanvas().Forget(), () => ReturnToTitleAsync().Forget());
                 GameSettings.Instance.Changed += _menu.Refresh;
             }
 
+            _open = true;
+            _gameManager.SetPaused(true);
             _tween.Kill();
             _tween = null;
 
@@ -59,6 +81,10 @@ namespace Base
 
         private async UniTask CloseCanvas()
         {
+            if (!_open || _returningToTitle)
+                return;
+
+            _open = false;
             _tween.Kill();
             _tween = null;
 
@@ -73,6 +99,30 @@ namespace Base
             {
                 _canvasGroup.blocksRaycasts = false;
                 _canvasGroup.gameObject.SetActive(false);
+                _gameManager.SetPaused(false);
+            }
+        }
+
+        private async UniTask ReturnToTitleAsync()
+        {
+            if (_returningToTitle)
+                return;
+
+            _returningToTitle = true;
+            _canvasGroup.interactable = false;
+            try
+            {
+                await _gameManager.ReturnToTitleAsync();
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception, this);
+            }
+            finally
+            {
+                _returningToTitle = false;
+                if (this != null && _open)
+                    _canvasGroup.interactable = true;
             }
         }
 
@@ -81,6 +131,8 @@ namespace Base
             if (_menu == null)
                 return;
 
+            _open = false;
+            _gameManager.SetPaused(false);
             _tween.Kill();
             _tween = null;
             _menu.Close();
