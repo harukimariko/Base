@@ -56,7 +56,7 @@ namespace Base
                 _nextUpdate = Time.unscaledTime + 0.25f;
                 Show("save_status_saving");
             }
-            else if (_saving && (status == SaveStatus.Saved || status == SaveStatus.Failed))
+            else if (_saving && (status == SaveStatus.Saved || status == SaveStatus.ManualSaved || status == SaveStatus.Failed))
             {
                 _result = status;
             }
@@ -79,6 +79,7 @@ namespace Base
             _nextUpdate = Time.unscaledTime + (status == SaveStatus.Failed || status == SaveStatus.DeleteFailed ? 5f : 2.5f);
             Show(status switch
             {
+                SaveStatus.ManualSaved => "save_status_saved",
                 SaveStatus.Failed => "save_status_failed",
                 SaveStatus.Deleted => "save_status_deleted",
                 _ => "save_status_delete_failed",

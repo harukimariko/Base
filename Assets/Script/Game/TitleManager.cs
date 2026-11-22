@@ -50,10 +50,12 @@ namespace Base
             var label = _startButton.GetComponentInChildren<TMP_Text>();
             if (_optionButton != null && label != null)
             {
-                _controls = new TitleScreenControls(title, label.font, RefreshButtons);
+                var continueLabel = _continueButton != null ? _continueButton.GetComponentInChildren<TMP_Text>() : null;
+                _controls = new TitleScreenControls(title, label.font, continueLabel, RefreshButtons);
                 _optionButton.onClick.AddListener(_controls.OpenSettings);
-                SaveDataMaster.Instance.LanguageData.Language.Subscribe(_ => _controls.Refresh()).AddTo(this);
+                SaveDataMaster.Instance.LanguageData.Language.Subscribe(_ => RefreshButtons()).AddTo(this);
                 SaveStatusView.Create(transform.root, label.font);
+                ScreenTools.Create(transform.root, label.font);
             }
             RefreshButtons();
         }
@@ -157,13 +159,14 @@ namespace Base
         private void RefreshButtons()
         {
             var canStart = _titleSceneLoaded && !_isLoading && _controls?.IsModalOpen != true;
+            var canContinue = CanContinue;
             _startButton.interactable = canStart;
             if (_continueButton != null)
-                _continueButton.interactable = canStart && CanContinue;
+                _continueButton.interactable = canStart && canContinue;
             if (_optionButton != null)
                 _optionButton.interactable = canStart;
             _quitButton.interactable = !_isLoading && _controls?.IsModalOpen != true;
-            _controls?.Refresh();
+            _controls?.Refresh(canContinue ? SavedProgress : null);
         }
 
         public static void QuitGame()

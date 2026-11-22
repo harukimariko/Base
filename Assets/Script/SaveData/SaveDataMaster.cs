@@ -8,6 +8,7 @@ namespace Base
     {
         Saving,
         Saved,
+        ManualSaved,
         Failed,
         Deleted,
         DeleteFailed,
@@ -38,11 +39,14 @@ namespace Base
             _saveData.Load();
         }
 
-        public bool Save()
+        public bool Save() => Save(showSuccess: false);
+
+        internal bool Save(bool showSuccess)
         {
             StatusChanged?.Invoke(SaveStatus.Saving);
             var success = _saveData.Save();
-            StatusChanged?.Invoke(success ? SaveStatus.Saved : SaveStatus.Failed);
+            var savedStatus = showSuccess ? SaveStatus.ManualSaved : SaveStatus.Saved;
+            StatusChanged?.Invoke(success ? savedStatus : SaveStatus.Failed);
             return success;
         }
 

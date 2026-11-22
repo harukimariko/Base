@@ -16,7 +16,9 @@ namespace Base
         private readonly TMP_FontAsset _font;
         private readonly LocalizationIndex _translations;
         private readonly Action _refreshTitle;
-        private readonly TMP_Text _lastPlayed;
+        private readonly TMP_Text _continueLabel;
+        private readonly Vector2 _continueLabelOffset;
+        private readonly TMP_Text _saveDetails;
         private RectTransform _settingsRoot;
         private CanvasGroup _settingsGroup;
         private GameSettingsMenu _settingsMenu;
@@ -26,17 +28,30 @@ namespace Base
         public bool IsModalOpen => _confirmationRoot != null || SettingsOpen;
         private bool SettingsOpen => _settingsRoot != null && _settingsRoot.gameObject.activeSelf;
 
-        public TitleScreenControls(RectTransform title, TMP_FontAsset font, Action refreshTitle)
+        public TitleScreenControls(RectTransform title, TMP_FontAsset font, TMP_Text continueLabel, Action refreshTitle)
         {
             _title = title;
             _font = font;
             _refreshTitle = refreshTitle;
             _translations = Resources.Load<LocalizationIndex>("MasterData/LocalizationIndex");
-            var rect = Box(title, "Last Played", 0, 0, 600, 36);
-            rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(32, 18);
-            _lastPlayed = MakeLabel(rect, font, 22);
-            Refresh();
+            _continueLabel = continueLabel;
+            if (_continueLabel == null)
+                return;
+
+            _continueLabelOffset = _continueLabel.rectTransform.offsetMin;
+            var rect = Box((RectTransform)_continueLabel.transform.parent, "Save Details", 0, 0, 0, 24);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.right;
+            rect.pivot = Vector2.zero;
+            rect.offsetMin = new Vector2(12, 4);
+            rect.offsetMax = new Vector2(-12, 28);
+            _saveDetails = MakeLabel(rect, _continueLabel.font, 18);
+            _saveDetails.alignment = TextAlignmentOptions.Center;
+            _saveDetails.color = _continueLabel.color;
+            _saveDetails.textWrappingMode = TextWrappingModes.NoWrap;
+            _saveDetails.enableAutoSizing = true;
+            _saveDetails.fontSizeMin = 12;
+            _saveDetails.fontSizeMax = 18;
         }
 
         public void Tick(bool canOpen)
@@ -81,21 +96,28 @@ namespace Base
             _refreshTitle();
         }
 
-        public void Refresh()
+        public void Refresh(GameProgressData progress)
         {
-            var progress = SaveDataMaster.Instance.Data.Progress;
-            _lastPlayed.gameObject.SetActive(progress != null);
+            if (_saveDetails == null)
+                return;
+
+            _saveDetails.gameObject.SetActive(progress != null);
+            _continueLabel.rectTransform.offsetMin = progress == null
+                ? _continueLabelOffset : _continueLabelOffset + new Vector2(0, 28);
             if (progress == null)
                 return;
 
             var language = SaveDataMaster.Instance.LanguageData.SavedLanguage;
+            var culture = CultureInfo.GetCultureInfo(language == LanguageData.LanguageType.Japanese ? "ja-JP" : "en-US");
             var date = "—";
             if (progress.LastPlayedUnixSeconds > 0 && progress.LastPlayedUnixSeconds <= 253402300799)
-            {
-                var culture = CultureInfo.GetCultureInfo(language == LanguageData.LanguageType.Japanese ? "ja-JP" : "en-US");
                 date = DateTimeOffset.FromUnixTimeSeconds(progress.LastPlayedUnixSeconds).ToLocalTime().ToString("g", culture);
-            }
-            _lastPlayed.text = string.Format(Translate("title_last_played"), date);
+
+            var played = TimeSpan.FromSeconds(Math.Max(0, progress.PlayedSeconds));
+            var duration = string.Format(culture, "{0}:{1:00}:{2:00}", (int)played.TotalHours, played.Minutes, played.Seconds);
+            var lastPlayed = string.Format(culture, Translate("title_last_played"), date);
+            var playTime = string.Format(culture, Translate("title_play_time"), duration);
+            _saveDetails.text = $"{lastPlayed}  ·  {playTime}";
         }
 
         public void Close()

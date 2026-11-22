@@ -62,13 +62,19 @@ namespace Base
         internal void AutoSave()
         {
             _nextSave = _playedSeconds + AutoSaveInterval;
-            if (!_ready)
-                return;
+            if (_ready && SaveDataMaster.Instance.Data.Settings.AutoSaveEnabled && !SaveProgress())
+                _nextSave = _playedSeconds + 5f;
+        }
 
+        internal void ManualSave()
+        {
+            if (_ready && SaveProgress(showSuccess: true))
+                _nextSave = _playedSeconds + AutoSaveInterval;
+        }
+
+        private bool SaveProgress(bool showSuccess = false)
+        {
             var save = SaveDataMaster.Instance;
-            if (!save.Data.Settings.AutoSaveEnabled)
-                return;
-
             var previous = save.Data.Progress;
             save.Data.Progress = new GameProgressData
             {
@@ -77,11 +83,11 @@ namespace Base
                 PlayedSeconds = Mathf.FloorToInt(_playedSeconds),
                 LastPlayedUnixSeconds = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             };
-            if (!save.Save())
-            {
-                save.Data.Progress = previous;
-                _nextSave = _playedSeconds + 5f;
-            }
+            if (save.Save(showSuccess))
+                return true;
+
+            save.Data.Progress = previous;
+            return false;
         }
     }
 }

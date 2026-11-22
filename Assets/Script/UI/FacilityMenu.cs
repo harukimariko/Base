@@ -4,7 +4,9 @@ using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static Base.GameSettingsMenu;
 
 namespace Base
 {
@@ -20,6 +22,7 @@ namespace Base
         private GameManager _gameManager;
         private bool _open;
         private bool _returningToTitle;
+        private GameObject _previewInput;
 
         void IUserInterface.Start()
         {
@@ -36,6 +39,13 @@ namespace Base
 
         void IUserInterface.Update()
         {
+            if (_previewInput != null && _previewInput.activeSelf)
+            {
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                    Gamepad.current?.startButton.wasPressedThisFrame == true)
+                    SetPreview(false);
+                return;
+            }
             _menu?.Tick();
             if (_returningToTitle || (Keyboard.current?.escapeKey.wasPressedThisFrame != true
                 && Gamepad.current?.startButton.wasPressedThisFrame != true))
@@ -55,7 +65,8 @@ namespace Base
             if (_menu == null)
             {
                 _menu = new GameSettingsMenu((RectTransform)_canvasGroup.transform, _font,
-                    () => CloseCanvas().Forget(), () => ReturnToTitleAsync().Forget());
+                    () => CloseCanvas().Forget(), () => ReturnToTitleAsync().Forget(),
+                    manualSave: GameProgress.Instance.ManualSave, preview: () => SetPreview(true));
                 GameSettings.Instance.Changed += _menu.Refresh;
             }
 
@@ -77,6 +88,37 @@ namespace Base
             {
                 _canvasGroup.interactable = true;
             }
+        }
+
+        private void SetPreview(bool enabled)
+        {
+            if (enabled && (!_open || _returningToTitle))
+                return;
+            if (_previewInput == null)
+            {
+                if (!enabled)
+                    return;
+                var rect = Box((RectTransform)_canvasGroup.transform.parent, "Restore Pause Menu", 0, 0, 0, 0);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.SetAsLastSibling();
+                var button = rect.gameObject.AddComponent<Button>();
+                button.targetGraphic = AddImage(rect, Color.clear, true);
+                button.transition = Selectable.Transition.None;
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(() => SetPreview(false));
+                _previewInput = rect.gameObject;
+            }
+
+            EventSystem.current?.SetSelectedGameObject(null);
+            if (enabled)
+                _menu.Close();
+            _previewInput.SetActive(enabled);
+            _canvasGroup.gameObject.SetActive(!enabled);
+            _openButton.gameObject.SetActive(!enabled);
+            ScreenTools.Instance?.SetPreview(enabled);
+            if (!enabled)
+                _menu.Open();
         }
 
         private async UniTask CloseCanvas()
@@ -131,6 +173,12 @@ namespace Base
             if (_menu == null)
                 return;
 
+            if (_previewInput != null && _previewInput.activeSelf)
+            {
+                _previewInput.SetActive(false);
+                _openButton.gameObject.SetActive(true);
+                ScreenTools.Instance?.SetPreview(false);
+            }
             _open = false;
             _gameManager.SetPaused(false);
             _tween.Kill();

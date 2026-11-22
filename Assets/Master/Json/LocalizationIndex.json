@@ -209,6 +209,86 @@
       "LocalizationID": "save_status_delete_failed",
       "Japanese": "セーブデータを削除できませんでした",
       "English": "Could not delete save data"
+    },
+    {
+      "LocalizationID": "title_play_time",
+      "Japanese": "プレイ時間：{0}",
+      "English": "Play time: {0}"
+    },
+    {
+      "LocalizationID": "pause_save_game",
+      "Japanese": "セーブする",
+      "English": "Save Game"
+    },
+    {
+      "LocalizationID": "settings_pause_on_focus_loss",
+      "Japanese": "非アクティブ時に自動ポーズ",
+      "English": "Pause when inactive"
+    },
+    {
+      "LocalizationID": "settings_brightness",
+      "Japanese": "ゲーム画面の明るさ",
+      "English": "Game brightness"
+    },
+    {
+      "LocalizationID": "settings_mute",
+      "Japanese": "ミュート",
+      "English": "Mute"
+    },
+    {
+      "LocalizationID": "settings_unmute",
+      "Japanese": "ミュート解除",
+      "English": "Unmute"
+    },
+    {
+      "LocalizationID": "settings_remember_window",
+      "Japanese": "ウィンドウ位置を記憶",
+      "English": "Remember window position"
+    },
+    {
+      "LocalizationID": "settings_snap_window",
+      "Japanese": "画面端に吸着",
+      "English": "Snap to screen edges"
+    },
+    {
+      "LocalizationID": "settings_audio_preview",
+      "Japanese": "試聴",
+      "English": "Test"
+    },
+    {
+      "LocalizationID": "settings_search",
+      "Japanese": "設定を検索…",
+      "English": "Search settings…"
+    },
+    {
+      "LocalizationID": "settings_search_empty",
+      "Japanese": "該当する設定がありません",
+      "English": "No matching settings"
+    },
+    {
+      "LocalizationID": "settings_show_fps",
+      "Japanese": "FPSを表示",
+      "English": "Show FPS"
+    },
+    {
+      "LocalizationID": "settings_screenshot",
+      "Japanese": "スクリーンショット撮影（F12）",
+      "English": "Take a screenshot (F12)"
+    },
+    {
+      "LocalizationID": "settings_preview_game",
+      "Japanese": "画面を見る",
+      "English": "View Game"
+    },
+    {
+      "LocalizationID": "screenshot_saved",
+      "Japanese": "スクリーンショットを Screenshots に保存しました",
+      "English": "Screenshot saved to Screenshots"
+    },
+    {
+      "LocalizationID": "screenshot_failed",
+      "Japanese": "スクリーンショットを保存できませんでした",
+      "English": "Could not save screenshot"
     }
   ]
 }

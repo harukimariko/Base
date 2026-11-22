@@ -9,7 +9,9 @@ namespace Base
     {
         [SerializeField] private TitleManager _titleManager;
         [SerializeField] private GameObject _gameUI;
+        private GameSettings _settings;
         private bool _returningToTitle;
+        private bool _menuPaused;
         private float _previousTimeScale;
 
         public bool IsPaused { get; private set; }
@@ -20,11 +22,17 @@ namespace Base
                 return;
 
             _gameUI.SetActive(false);
+            _settings = GameSettings.Instance;
+            _settings.Changed += RefreshPause;
 
             // タイトルのロードを命令する前に、ゲームシーンのロード完了を購読します。
             _titleManager.IsGameSceneLoaded
                 .Where(isLoaded => isLoaded)
-                .Subscribe(_ => SetUIVisibility(true))
+                .Subscribe(_ =>
+                {
+                    SetUIVisibility(true);
+                    RefreshPause();
+                })
                 .AddTo(this);
 
             ReturnToTitleAsync().Forget();
@@ -61,6 +69,23 @@ namespace Base
 
         public void SetPaused(bool paused)
         {
+            _menuPaused = paused;
+            RefreshPause();
+        }
+
+        private void OnApplicationFocus(bool focused) => RefreshPause(focused);
+
+        private void RefreshPause() => RefreshPause(Application.isFocused);
+
+        private void RefreshPause(bool focused)
+        {
+            var focusPaused = !focused && _settings != null && _settings.Data.PauseOnFocusLoss
+                && _titleManager != null && _titleManager.IsGameSceneLoaded.Value;
+            ApplyPause(_menuPaused || focusPaused);
+        }
+
+        private void ApplyPause(bool paused)
+        {
             if (IsPaused == paused)
                 return;
 
@@ -79,7 +104,12 @@ namespace Base
 
         private void OnApplicationQuit() => GameProgress.Instance.AutoSave();
 
-        private void OnDestroy() => SetPaused(false);
+        private void OnDestroy()
+        {
+            if (_settings != null)
+                _settings.Changed -= RefreshPause;
+            ApplyPause(false);
+        }
 
         private void SetUIVisibility(bool showGameUI)
         {
