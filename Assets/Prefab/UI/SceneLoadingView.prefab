@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1004}
   - component: {fileID: 1005}
   - component: {fileID: 1006}
+  - component: {fileID: 5159723272955595252}
   m_Layer: 5
   m_Name: SceneLoadingView
   m_TagString: Untagged
@@ -60,7 +61,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 500
+  m_SortingOrder: 1000
   m_TargetDisplay: 0
 --- !u!114 &1003
 MonoBehaviour:
@@ -127,7 +128,28 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   _progressFill: {fileID: 4101}
-  _fadeSeconds: 0.18
+--- !u!95 &5159723272955595252
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 59d24391c776fb04bbd725f01f05ff56, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &2000
 GameObject:
   m_ObjectHideFlags: 0
@@ -200,6 +222,7 @@ GameObject:
   - component: {fileID: 3002}
   - component: {fileID: 3003}
   - component: {fileID: 3004}
+  - component: {fileID: 4085547736654680980}
   m_Layer: 5
   m_Name: Loading label
   m_TagString: Untagged
@@ -333,6 +356,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53f5005176efce144826905a5474ee68, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Base.LocalizationText
+--- !u!225 &4085547736654680980
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3000}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4000
 GameObject:
   m_ObjectHideFlags: 0

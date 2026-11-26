@@ -1,15 +1,19 @@
 using System;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 using UnityEngine;
 
 namespace Base
 {
-    [RequireComponent(typeof(CanvasGroup))]
+    [RequireComponent(typeof(CanvasGroup), typeof(Animator))]
     public sealed class SceneLoadingView : MonoBehaviour, IProgress<float>
     {
+        private static readonly int StartState = Animator.StringToHash("Base Layer.Start");
+        private static readonly int LoopState = Animator.StringToHash("Base Layer.Loop");
+        private static readonly int EndState = Animator.StringToHash("Base Layer.End");
+
         [SerializeField] private RectTransform _progressFill;
-        [SerializeField, Min(0)] private float _fadeSeconds = 0.18f;
+        private Animator _animator;
+        private bool _loopStarted;
 
         public void Report(float value)
         {
@@ -19,33 +23,101 @@ namespace Base
 
         public static async UniTask LoadAsync(SceneLoadingView prefab, Transform owner, string sceneName, Action onLoaded)
         {
+            await UniTask.SwitchToMainThread();
             if (prefab == null)
             {
                 await AdditiveSceneLoader.SwitchSceneAsync(sceneName);
-                onLoaded();
+                onLoaded?.Invoke();
                 return;
             }
 
             var view = Instantiate(prefab, owner);
-            var group = view.GetComponent<CanvasGroup>();
-            group.alpha = 0;
-            group.blocksRaycasts = true;
-            view.Report(0);
             try
             {
-                await group.DOFade(1, view._fadeSeconds).SetUpdate(true).SetLink(view.gameObject).ToUniTask();
-                await AdditiveSceneLoader.SwitchSceneAsync(sceneName, view);
-                onLoaded();
+                view.Begin();
+                await AdditiveSceneLoader.SwitchSceneAsync(sceneName, view, view.CanActivateScene);
+                onLoaded?.Invoke();
             }
             finally
             {
                 if (view != null)
                 {
-                    await group.DOFade(0, view._fadeSeconds).SetUpdate(true).SetLink(view.gameObject).ToUniTask();
-                    if (view != null)
-                        Destroy(view.gameObject);
+                    try
+                    {
+                        await view.PlayEndAsync();
+                    }
+                    finally
+                    {
+                        if (view != null)
+                            Destroy(view.gameObject);
+                    }
                 }
             }
+        }
+
+        private void Begin()
+        {
+            _animator = GetComponent<Animator>();
+            var group = GetComponent<CanvasGroup>();
+            group.blocksRaycasts = true;
+            Report(0);
+
+            if (!HasLoadingStates())
+            {
+                // 設定不足でも遷移を止めず、画面を覆ったまま読み込みます。
+                Debug.LogWarning("ローディング用 Animator に Start・Loop・End ステートを設定してください。", this);
+                _animator = null;
+                group.alpha = 1;
+                return;
+            }
+
+            Play(StartState);
+        }
+
+        private bool HasLoadingStates() => _animator.isActiveAndEnabled
+            && _animator.runtimeAnimatorController != null
+            && _animator.HasState(0, StartState)
+            && _animator.HasState(0, LoopState)
+            && _animator.HasState(0, EndState);
+
+        private bool CanActivateScene()
+        {
+            if (this == null || _animator == null || !_animator.isActiveAndEnabled || _loopStarted)
+                return true;
+
+            if (HasFinished(StartState))
+            {
+                Play(LoopState);
+                _loopStarted = true;
+            }
+
+            // 読み込みが早い場合も、Loop を表示してからシーンを有効化します。
+            return false;
+        }
+
+        private async UniTask PlayEndAsync()
+        {
+            if (_animator == null || !_animator.isActiveAndEnabled)
+                return;
+
+            await UniTask.WaitUntil(CanActivateScene);
+            if (this == null || _animator == null || !_animator.isActiveAndEnabled)
+                return;
+
+            Play(EndState);
+            await UniTask.WaitUntil(() => this == null || _animator == null || !_animator.isActiveAndEnabled || HasFinished(EndState));
+        }
+
+        private void Play(int state)
+        {
+            _animator.Play(state, 0, 0);
+            _animator.Update(0);
+        }
+
+        private bool HasFinished(int state)
+        {
+            var info = _animator.GetCurrentAnimatorStateInfo(0);
+            return info.fullPathHash != state || info.normalizedTime >= 1;
         }
     }
 }
